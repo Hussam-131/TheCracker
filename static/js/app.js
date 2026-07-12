@@ -1,7 +1,6 @@
 const socket = io();
 
 const els = {
-  pillDemo: document.getElementById("pill-demo"),
   pillRoot: document.getElementById("pill-root"),
   pillIface: document.getElementById("pill-iface"),
   pillState: document.getElementById("pill-state"),
@@ -62,7 +61,6 @@ async function refreshStatus() {
   try {
     const res = await fetch("/api/status");
     const s = await res.json();
-    els.pillDemo.classList.toggle("hidden", !s.demo);
     els.pillRoot.textContent = s.is_root ? "root: yes" : "root: no";
     els.pillRoot.className = "pill " + (s.is_root ? "ok" : "bad");
     els.pillIface.textContent = `iface: ${s.interface} → ${s.monitor_interface}`;

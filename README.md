@@ -80,28 +80,10 @@ sudo CRACKER_IFACE=wlan1 python3 server.py
 
 ---
 
-## Demo mode (no adapter, no root, no Linux required)
-
-To explore the dashboard without any wireless hardware, run the server with
-`CRACKER_DEMO=1`. This swaps in a fake engine that never shells out to
-`airodump-ng`/`aireplay-ng`/`aircrack-ng` — scan results, capture progress,
-and the crack result are all simulated:
-
-```bash
-CRACKER_DEMO=1 python3 server.py
-```
-
-No `sudo` needed. A purple "demo mode" badge appears in the header, and log
-lines are prefixed with `[demo]` so simulated output is never mistaken for a
-real result.
-
----
-
 ## Architecture
 
 - `core.py` — `Engine` class wrapping the scan / capture+deauth / crack subprocess stages with a callback-based event system instead of writing straight to the terminal.
-- `demo_core.py` — `DemoEngine`, a drop-in fake used by demo mode; same interface as `Engine`, but simulates all data instead of shelling out.
-- `server.py` — Flask + Flask-SocketIO app exposing REST endpoints to start/stop each stage and forwarding engine events to the browser over WebSockets.
+- `server.py` — Flask + Flask-SocketIO app exposing REST endpoints to start/stop each stage and forwarding `Engine` events to the browser over WebSockets.
 - `static/` — vanilla HTML/CSS/JS frontend (Tailwind + Socket.IO via CDN, no build step).
 
 ---
