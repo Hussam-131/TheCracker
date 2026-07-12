@@ -1,6 +1,6 @@
 # TheCracker
 
-A Python-based WPA/WPA2 Wi-Fi handshake capture and cracking tool built for **authorized penetration testing and CTF lab environments**. It automates the full pipeline: network scanning, deauthentication-forced handshake capture, and dictionary-based password cracking — all using the industry-standard `aircrack-ng` suite.
+A Python-based WPA/WPA2 Wi-Fi handshake capture and cracking tool built for **authorized penetration testing and CTF lab environments**, with a local browser dashboard on top of `aircrack-ng`. It automates the full pipeline: network scanning, deauthentication-forced handshake capture, and dictionary-based password cracking — with live-streamed progress instead of a sequential terminal prompt flow.
 
 > **Legal Disclaimer:** This tool is intended for use only on networks you own or have explicit written permission to test. Unauthorized use against networks you do not own is illegal.
 
@@ -8,12 +8,12 @@ A Python-based WPA/WPA2 Wi-Fi handshake capture and cracking tool built for **au
 
 ## Features
 
-- Scan nearby Wi-Fi networks in monitor mode
-- Capture WPA/WPA2 4-way handshakes automatically
-- Continuous deauthentication attack (every 5 seconds) to force client reconnection and trigger handshake
-- Concurrent capture and deauth using Python threading
+- Web dashboard: scan, select a target, capture, and crack — all from a browser
+- Live-streamed network scan results, capture progress, and crack output over WebSockets
+- Continuous deauthentication attack (every 5 seconds) to force client reconnection and trigger a handshake
+- Explicit authorization gate in the UI before any attack action is allowed
 - Dictionary-based password cracking via `aircrack-ng`
-- Clean shutdown on `Ctrl+C` — no zombie processes
+- Clean shutdown on stop — no zombie processes
 
 ---
 
@@ -39,84 +39,52 @@ The `aircrack-ng` package includes all three required tools:
 | `aircrack-ng` | Dictionary-based WPA handshake cracking |
 
 ### Python
-- Python 3.x (no third-party packages needed — uses stdlib only)
+- Python 3.9+
+- `flask` and `flask-socketio` (see `requirements.txt`)
 
 ---
 
 ## Installation
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/TheCracker.git
+git clone https://github.com/Hussam-131/TheCracker.git
 cd TheCracker
+pip install -r requirements.txt
 ```
-
-No `pip install` step is needed — the script has no third-party dependencies.
 
 ---
 
 ## Usage
 
-Run the script as **root** (required for monitor mode and packet injection):
-
+You must enable monitor mode on your interface before running the app:
 ```bash
-sudo python3 TheCracker.py
+sudo airmon-ng start wlan0
 ```
 
-### Step-by-step flow
-
-1. **Network scan** — `airodump-ng` launches automatically and displays nearby networks.
-   Press `Ctrl+C` when you have identified your target.
-
-2. **Enter target details** — you will be prompted for:
-   ```
-   Enter BSSID of target network:   e.g., AA:BB:CC:DD:EE:FF
-   Enter channel of target network: e.g., 6
-   ```
-
-3. **Handshake capture** — the tool captures traffic for **90 seconds** while simultaneously sending deauth packets every 5 seconds to force a handshake.
-
-4. **Enter wordlist path** — you will be prompted for:
-   ```
-   Enter path to wordlist (e.g., /usr/share/wordlists/rockyou.txt):
-   ```
-
-5. **Cracking** — `aircrack-ng` performs a dictionary attack against the captured handshake file (`handshake_capture-01.cap`).
-
-### Example session
-
+Run the app as **root** (required for monitor mode and packet injection):
+```bash
+sudo python3 server.py
 ```
-[*] Scanning networks... (Press Ctrl+C to stop)
-^C
 
-After scanning, enter the target info:
-Enter BSSID of target network: AA:BB:CC:DD:EE:FF
-Enter channel of target network: 6
-[*] Starting handshake capture for 90 seconds...
-[*] Sending deauth to all clients...
-...
-[*] Capture stopped.
-Enter path to wordlist (e.g., /usr/share/wordlists/rockyou.txt): /usr/share/wordlists/rockyou.txt
-[*] Cracking handshake_capture-01.cap...
+Then open `http://127.0.0.1:8000` in a browser. The interface name defaults to `wlan0` (→ `wlan0mon`); override with:
+```bash
+sudo CRACKER_IFACE=wlan1 python3 server.py
 ```
+
+### Flow
+
+1. Check the authorization checkbox at the top of the page.
+2. **Scan** — start/stop a live network scan; click a row to select a target.
+3. **Capture** — set a duration (default 90s) and start the handshake capture; deauth runs automatically every 5 seconds in the background. The live log panel shows raw tool output and flags when a handshake is captured.
+4. **Crack** — once a handshake is captured, point at a wordlist (e.g. `/usr/share/wordlists/rockyou.txt`) and start the dictionary attack. Result (key found / not found) is shown live.
 
 ---
 
-## Configuration
+## Architecture
 
-The wireless interface is hardcoded at the top of the script:
-
-```python
-interface = "wlan0"
-```
-
-If your adapter uses a different interface name (e.g., `wlan1`), edit this line before running.
-
-The monitor mode interface is derived automatically as `wlan0mon`.
-
-> **Note:** You must enable monitor mode on your interface before running the script:
-> ```bash
-> sudo airmon-ng start wlan0
-> ```
+- `core.py` — `Engine` class wrapping the scan / capture+deauth / crack subprocess stages with a callback-based event system instead of writing straight to the terminal.
+- `server.py` — Flask + Flask-SocketIO app exposing REST endpoints to start/stop each stage and forwarding `Engine` events to the browser over WebSockets.
+- `static/` — vanilla HTML/CSS/JS frontend (Tailwind + Socket.IO via CDN, no build step).
 
 ---
 

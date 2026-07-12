@@ -1,5 +1,5 @@
-# No third-party Python packages required.
-# All imports (subprocess, time, signal, os, threading) are Python standard library.
-#
+# Web control panel dependencies (see README.md).
 # System dependencies (must be installed on Linux):
 #   sudo apt install aircrack-ng
+flask>=3.0
+flask-socketio>=5.3
