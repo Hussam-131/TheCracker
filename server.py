@@ -2,7 +2,11 @@
 Flask + Socket.IO server for TheCracker web UI.
 
 Run as root on Linux with a monitor-mode-capable wireless adapter:
-    sudo python3 webapp/server.py
+    sudo python3 server.py
+
+Or, with no adapter/root/Linux at all, run in demo mode to explore the UI
+with simulated scan/capture/crack data:
+    CRACKER_DEMO=1 python3 server.py
 
 Then open http://127.0.0.1:8000 in a browser.
 """
@@ -13,12 +17,16 @@ from flask import Flask, jsonify, request, send_from_directory
 from flask_socketio import SocketIO
 
 from core import Engine
+from demo_core import DemoEngine
+
+DEMO_MODE = os.environ.get("CRACKER_DEMO", "").lower() in ("1", "true", "yes")
 
 app = Flask(__name__, static_folder="static", static_url_path="")
 app.config["SECRET_KEY"] = os.urandom(24)
 socketio = SocketIO(app, cors_allowed_origins="*", async_mode="threading")
 
-engine = Engine(interface=os.environ.get("CRACKER_IFACE", "wlan0"))
+engine_cls = DemoEngine if DEMO_MODE else Engine
+engine = engine_cls(interface=os.environ.get("CRACKER_IFACE", "wlan0"))
 engine.on_event(lambda event, data: socketio.emit(event, data))
 
 
@@ -83,7 +91,7 @@ def crack_start():
     data = request.get_json(force=True) or {}
     if not data.get("wordlist") or not data.get("bssid"):
         return jsonify({"error": "wordlist and bssid are required"}), 400
-    if not os.path.isfile(data["wordlist"]):
+    if not DEMO_MODE and not os.path.isfile(data["wordlist"]):
         return jsonify({"error": f"Wordlist not found: {data['wordlist']}"}), 400
 
     engine.start_crack(wordlist=data["wordlist"], bssid=data["bssid"])

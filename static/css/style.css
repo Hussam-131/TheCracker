@@ -8,6 +8,7 @@
 .pill.ok { border-color: rgba(16,185,129,.4); color: rgb(52 211 153); background: rgba(16,185,129,.08); }
 .pill.bad { border-color: rgba(244,63,94,.4); color: rgb(251 113 133); background: rgba(244,63,94,.08); }
 .pill.active { border-color: rgba(56,189,248,.4); color: rgb(125 211 252); background: rgba(56,189,248,.08); }
+.pill.demo { border-color: rgba(167,139,250,.4); color: rgb(196 181 253); background: rgba(167,139,250,.08); }
 
 .card {
   background: rgb(15 23 42 / 0.6);
