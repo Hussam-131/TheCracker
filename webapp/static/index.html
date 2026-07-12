@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TheCracker — Control Panel</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-slate-950 text-slate-200 min-h-screen font-sans">
+
+<div class="max-w-7xl mx-auto px-6 py-6">
+
+  <!-- Header -->
+  <header class="flex items-center justify-between mb-6">
+    <div class="flex items-center gap-3">
+      <div class="h-9 w-9 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold">TC</div>
+      <div>
+        <h1 class="text-lg font-semibold text-slate-100">TheCracker</h1>
+        <p class="text-xs text-slate-500">WPA/WPA2 handshake capture &amp; crack — authorized testing only</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 text-xs">
+      <span id="pill-root" class="pill">root: checking…</span>
+      <span id="pill-iface" class="pill">iface: —</span>
+      <span id="pill-state" class="pill">idle</span>
+    </div>
+  </header>
+
+  <!-- Authorization gate -->
+  <div class="rounded-xl border border-amber-500/30 bg-amber-500/5 px-5 py-4 mb-6 flex items-start gap-3">
+    <span class="text-amber-400 mt-0.5">⚠</span>
+    <div class="flex-1">
+      <p class="text-sm text-amber-200/90">
+        Only run this against networks you own or have explicit written authorization to test.
+        Deauthentication and handshake capture are active attacks against live infrastructure.
+      </p>
+      <label class="mt-2 flex items-center gap-2 text-sm text-slate-300">
+        <input type="checkbox" id="auth-checkbox" class="accent-emerald-500 h-4 w-4" />
+        I have explicit authorization to test the target network I select below.
+      </label>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+    <!-- Left: workflow -->
+    <div class="lg:col-span-3 space-y-6">
+
+      <!-- Step 1: Scan -->
+      <section class="card">
+        <div class="card-head">
+          <h2><span class="step-badge">1</span> Scan for networks</h2>
+          <div class="flex gap-2">
+            <button id="btn-scan-start" class="btn-primary">Start Scan</button>
+            <button id="btn-scan-stop" class="btn-secondary" disabled>Stop</button>
+          </div>
+        </div>
+        <div class="overflow-auto max-h-64 rounded-lg border border-slate-800">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-900 text-slate-400 sticky top-0">
+              <tr>
+                <th class="th">ESSID</th>
+                <th class="th">BSSID</th>
+                <th class="th">CH</th>
+                <th class="th">Power</th>
+                <th class="th">Privacy</th>
+                <th class="th"></th>
+              </tr>
+            </thead>
+            <tbody id="network-table-body">
+              <tr><td colspan="6" class="td text-center text-slate-600 py-6">No scan running</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Step 2: Capture -->
+      <section class="card">
+        <div class="card-head">
+          <h2><span class="step-badge">2</span> Capture handshake</h2>
+        </div>
+        <div id="target-summary" class="text-sm text-slate-500 mb-3">No target selected yet — pick one from the scan table.</div>
+        <div class="flex flex-wrap items-end gap-3 mb-4">
+          <div>
+            <label class="field-label">Duration (seconds)</label>
+            <input id="capture-duration" type="number" value="90" min="10" class="field-input w-28" />
+          </div>
+          <button id="btn-capture-start" class="btn-primary" disabled>Start Capture</button>
+          <button id="btn-capture-stop" class="btn-secondary" disabled>Stop</button>
+        </div>
+        <div class="progress-track mb-3">
+          <div id="capture-progress-bar" class="progress-fill" style="width:0%"></div>
+        </div>
+        <div id="handshake-status" class="text-sm"></div>
+      </section>
+
+      <!-- Step 3: Crack -->
+      <section class="card">
+        <div class="card-head">
+          <h2><span class="step-badge">3</span> Crack handshake</h2>
+        </div>
+        <div class="flex flex-wrap items-end gap-3 mb-4">
+          <div class="flex-1 min-w-[240px]">
+            <label class="field-label">Wordlist path</label>
+            <input id="wordlist-path" type="text" placeholder="/usr/share/wordlists/rockyou.txt" class="field-input w-full" />
+          </div>
+          <button id="btn-crack-start" class="btn-primary" disabled>Start Crack</button>
+        </div>
+        <div id="crack-result"></div>
+      </section>
+
+    </div>
+
+    <!-- Right: live log -->
+    <div class="lg:col-span-2">
+      <section class="card h-full flex flex-col">
+        <div class="card-head">
+          <h2>Live output</h2>
+          <button id="btn-clear-log" class="btn-secondary text-xs">Clear</button>
+        </div>
+        <div id="terminal" class="terminal flex-1"></div>
+      </section>
+    </div>
+
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
